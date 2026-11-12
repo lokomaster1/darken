@@ -73,21 +73,22 @@ import androidx.compose.ui.window.DialogProperties
 import cz.darken.app.R
 import cz.darken.app.data.PreferencesRepository
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CustomColorDialog(
-    initialArgb: Int,
+    initialTint: TintPreset,
     initialIntensity: Int,
-    savedTintPresets: Map<String, Int>,
+    savedTintPresets: Map<String, TintPreset>,
     onPreviewChange: (Int, Int) -> Unit,
-    onSavePreset: (Int, Int) -> Unit,
+    onSavePreset: (Int, TintPreset) -> Unit,
     onResetPresets: () -> Unit,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val editor = remember(initialArgb, initialIntensity) { CustomColorEditorState(initialArgb, initialIntensity) }
+    val editor = remember(initialTint, initialIntensity) { CustomColorEditorState(initialTint, initialIntensity) }
     val scope = rememberCoroutineScope()
     val glowTransition = rememberInfiniteTransition(label = "presetGlow")
     val glowAlpha by glowTransition.animateFloat(
@@ -105,7 +106,8 @@ fun CustomColorDialog(
     val canSavePreset = editor.colorEdited && parsedArgb != null
     val hexError = editor.hexDigits.isNotEmpty() && parsedArgb == null
 
-    val previewBorderColor = parsedArgb?.let { Color(it) } ?: DarkenPalette.Gold
+    val previewBorderColor = parsedArgb?.let { Color(OverlayTint.applyStrength(it, editor.tintStrength)) }
+        ?: DarkenPalette.Gold
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = DarkenPalette.TextPrimary,
@@ -127,8 +129,9 @@ fun CustomColorDialog(
         editor.editColor(argb, sliderHue = editor.hueDegrees)
     }
 
-    LaunchedEffect(editor.selectedArgb, editor.previewIntensity, editor.previewEnabled) {
-        onPreviewChange(editor.selectedArgb, if (editor.previewEnabled) editor.previewIntensity else 0)
+    val previewArgb = OverlayTint.applyStrength(editor.selectedArgb, editor.tintStrength)
+    LaunchedEffect(previewArgb, editor.previewIntensity, editor.previewEnabled) {
+        onPreviewChange(previewArgb, if (editor.previewEnabled) editor.previewIntensity else 0)
     }
 
     BasicAlertDialog(
@@ -200,14 +203,16 @@ fun CustomColorDialog(
                                 argb = argb,
                                 selected = !editor.showHueSlider && argb == parsedArgb,
                                 onClick = {
-                                    val deselect = editor.colorEdited && !editor.showHueSlider && editor.parseSelection() == argb
+                                    val deselect = editor.colorEdited && !editor.showHueSlider &&
+                                        editor.parseSelection() == argb && editor.tintStrength == initialTint.strength
                                     editor.showHueSlider = false
                                     editor.pendingSliderSelection = null
                                     if (deselect) {
                                         editor.hexDigits = ""
                                         editor.colorEdited = false
                                         editor.selectionSaved = false
-                                        editor.selectedArgb = initialArgb
+                                        editor.selectedArgb = initialTint.argb
+                                        editor.tintStrength = initialTint.strength
                                         editor.previewEnabled = false
                                     } else {
                                         editor.editColor(argb)
@@ -238,11 +243,23 @@ fun CustomColorDialog(
                             onInteractionEnd = { editor.scheduleSliderSelection() },
                         )
                     }
+                    val strengthLabel = stringResource(R.string.custom_color_tint_strength, editor.tintStrength)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(text = strengthLabel, style = MaterialTheme.typography.bodySmall)
+                        DimIntensitySlider(
+                            value = editor.tintStrength,
+                            onValueChange = editor::editTintStrength,
+                            enabled = !hexError,
+                            modifier = Modifier.semantics { contentDescription = strengthLabel },
+                            compact = true,
+                            maxValue = 100,
+                        )
+                    }
                     ColorPreviewIntensitySlider(
                         intensity = editor.previewIntensity,
                         onIntensityChange = {
                             editor.previewIntensity = it
-                            if (editor.parseSelection() != null) editor.previewEnabled = true
+                            editor.previewEnabled = true
                         },
                     )
                     OutlinedTextField(
@@ -310,9 +327,9 @@ fun CustomColorDialog(
                                 if (canSavePreset) R.string.custom_color_save_slot else R.string.custom_color_select_slot,
                                 index + 1,
                             )
-                            val presetArgb = savedTintPresets[preset]
-                                ?: OverlayTint.resolveArgb(preset, initialArgb)
-                            val indicatorColor = Color(presetArgb)
+                            val savedTint = savedTintPresets[preset]
+                                ?: TintPreset(OverlayTint.resolveArgb(preset, initialTint.argb))
+                            val indicatorColor = Color(savedTint.effectiveArgb)
                             val highlight = remember { Animatable(0f) }
                             Box(
                                 modifier = Modifier
@@ -339,15 +356,15 @@ fun CustomColorDialog(
                                         editor.acceptHexInput = false
                                         hideKeyboard()
                                         if (editor.colorEdited && newArgb != null) {
-                                            editor.hexDigits = ""
                                             editor.previewEnabled = false
                                             editor.previewIntensity = editor.previewIntensity.coerceIn(
                                                 PreferencesRepository.MIN_DIM,
                                                 PreferencesRepository.MAX_SAVED_PREVIEW_DIM,
                                             )
-                                            onSavePreset(index, newArgb)
+                                            onSavePreset(index, TintPreset(newArgb, editor.tintStrength))
                                         } else {
-                                            editor.updateLocalColor(presetArgb)
+                                            editor.tintStrength = savedTint.strength
+                                            editor.updateLocalColor(savedTint.argb)
                                             editor.showHueSlider = false
                                         }
                                         editor.colorEdited = false
@@ -390,7 +407,15 @@ fun CustomColorDialog(
                             }
                         }
                         Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = onResetPresets) {
+                        TextButton(onClick = {
+                            editor.tintStrength = 100
+                            editor.updateLocalColor(OverlayTint.GrayArgb)
+                            editor.previewEnabled = false
+                            editor.colorEdited = false
+                            editor.showHueSlider = false
+                            editor.pendingSliderSelection = null
+                            onResetPresets()
+                        }) {
                             Text(stringResource(R.string.custom_color_reset_slots), color = DarkenPalette.Gold)
                         }
                     }

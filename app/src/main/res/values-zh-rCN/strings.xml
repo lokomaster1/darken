@@ -112,7 +112,8 @@
     <string name="palette_forest">森林绿</string>
     <string name="palette_slate">岩灰色</string>
     <string name="custom_color_select_slot">选择位置 %1$d</string>
-    <string name="custom_color_preview_intensity">预览强度：%1$d %%</string>
+    <string name="custom_color_tint_strength">色调强度（随颜色保存） %1$d %%</string>
+    <string name="custom_color_preview_intensity">调暗强度（仅预览） %1$d %%</string>
     <string name="settings_notification_warning_title">通知已关闭</string>
     <string name="settings_notification_warning_body">交互式控件的通知已关闭，因此无法显示这些控件。</string>
     <string name="settings_notification_open_settings">打开设置</string>

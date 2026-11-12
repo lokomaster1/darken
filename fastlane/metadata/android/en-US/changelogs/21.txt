@@ -1,0 +1,3 @@
+Added experimental color strength to custom filter presets.
+Separated preview dimming from the saved color strength.
+Changed the default scheduled shutdown time to 06:00 when no time is saved.

@@ -28,6 +28,7 @@ fun DimIntensitySlider(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    maxValue: Int = PreferencesRepository.MAX_DIM,
 ) {
     Box(
         modifier = modifier
@@ -38,8 +39,8 @@ fun DimIntensitySlider(
         Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.roundToInt()) },
-            valueRange = PreferencesRepository.MIN_DIM.toFloat()..PreferencesRepository.MAX_DIM.toFloat(),
-            steps = PreferencesRepository.MAX_DIM - 1,
+            valueRange = PreferencesRepository.MIN_DIM.toFloat()..maxValue.toFloat(),
+            steps = maxValue - PreferencesRepository.MIN_DIM - 1,
             enabled = enabled,
             modifier = Modifier
                 .fillMaxWidth()

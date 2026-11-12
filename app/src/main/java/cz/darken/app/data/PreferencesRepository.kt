@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import cz.darken.app.timer.OverlayTimer
 import cz.darken.app.model.DimLevel
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -64,24 +65,28 @@ class PreferencesRepository(private val context: Context) {
         prefs[KEY_CUSTOM_OVERLAY_TINT] ?: OverlayTint.AmberArgb
     }
 
-    val savedOverlayTintPresets: Flow<Map<String, Int>> = context.dataStore.data.map { prefs ->
-        OVERLAY_TINT_SLOT_KEYS.mapNotNull { (preset, key) ->
-            prefs[key]?.let { preset to it }
+    val savedOverlayTintPresets: Flow<Map<String, TintPreset>> = context.dataStore.data.map { prefs ->
+        OverlayTint.presetSlots.mapNotNull { slot ->
+            readTintPreset(prefs, slot)?.let { slot to it }
         }.toMap()
-    }
+    }.distinctUntilChanged()
 
-    val resolvedOverlayTintArgb: Flow<Int> = context.dataStore.data.map(::resolveOverlayTintArgb)
+    val resolvedOverlayTint: Flow<TintPreset> =
+        context.dataStore.data.map(::resolveOverlayTint).distinctUntilChanged()
 
-    suspend fun saveOverlayTintPreset(preset: String, argb: Int) {
+    suspend fun saveOverlayTintPreset(preset: String, tint: TintPreset) {
         val key = OVERLAY_TINT_SLOT_KEYS.getValue(preset)
+        val strengthKey = OVERLAY_TINT_STRENGTH_KEYS.getValue(preset)
         context.dataStore.edit { prefs ->
-            prefs[key] = argb
+            prefs[key] = tint.argb
+            prefs[strengthKey] = tint.strength.coerceIn(0, 100)
         }
     }
 
     suspend fun resetOverlayTintPresets() {
         context.dataStore.edit { prefs ->
             OVERLAY_TINT_SLOT_KEYS.values.forEach { prefs.remove(it) }
+            OVERLAY_TINT_STRENGTH_KEYS.values.forEach { prefs.remove(it) }
             prefs.remove(KEY_CUSTOM_OVERLAY_TINT)
             prefs.remove(KEY_COLOR_PREVIEW_INTENSITY)
             prefs[KEY_OVERLAY_TINT_PRESET] = OverlayTint.PRESET_GRAY
@@ -108,18 +113,22 @@ class PreferencesRepository(private val context: Context) {
     val overlaySettings: Flow<OverlaySettings> = context.dataStore.data.map { prefs ->
         OverlaySettings(
             defaultDimLevel = prefs[KEY_DEFAULT_DIM]?.coerceIn(MIN_DIM, MAX_DIM) ?: FALLBACK_DEFAULT,
-            tintArgb = resolveOverlayTintArgb(prefs),
+            tintArgb = resolveOverlayTint(prefs).effectiveArgb,
             notificationMode = prefs[KEY_NOTIFICATION_MODE] ?: NOTIF_MINIMAL,
         )
     }.distinctUntilChanged()
 
-    private fun resolveOverlayTintArgb(prefs: Preferences): Int {
+    private fun resolveOverlayTint(prefs: Preferences): TintPreset {
         val preset = prefs[KEY_OVERLAY_TINT_PRESET].takeIf { it in OverlayTint.presetSlots } ?: OverlayTint.PRESET_GRAY
-        val savedArgb = OVERLAY_TINT_SLOT_KEYS[preset]?.let { prefs[it] }
-        return savedArgb ?: OverlayTint.resolveArgb(
-            preset,
-            prefs[KEY_CUSTOM_OVERLAY_TINT] ?: OverlayTint.AmberArgb,
+        return readTintPreset(prefs, preset) ?: TintPreset(
+            OverlayTint.resolveArgb(preset, prefs[KEY_CUSTOM_OVERLAY_TINT] ?: OverlayTint.AmberArgb),
         )
+    }
+
+    private fun readTintPreset(prefs: Preferences, slot: String): TintPreset? {
+        val argb = prefs[OVERLAY_TINT_SLOT_KEYS.getValue(slot)] ?: return null
+        val strength = prefs[OVERLAY_TINT_STRENGTH_KEYS.getValue(slot)]?.coerceIn(0, 100)
+        return if (strength == null) TintPreset(argb) else TintPreset(argb, strength)
     }
 
     val appLanguage: Flow<String> = context.dataStore.data.map { prefs ->
@@ -184,7 +193,7 @@ class PreferencesRepository(private val context: Context) {
     val shutdownTimer: Flow<OverlayTimer> = context.dataStore.data.map { prefs ->
         OverlayTimer(
             enabled = prefs[KEY_TIMER_ENABLED] ?: false,
-            hour = (prefs[KEY_TIMER_HOUR] ?: 7).coerceIn(0, 23),
+            hour = (prefs[KEY_TIMER_HOUR] ?: 6).coerceIn(0, 23),
             minute = (prefs[KEY_TIMER_MINUTE] ?: 0).coerceIn(0, 59),
             repeatDaily = prefs[KEY_TIMER_REPEAT] ?: false,
             nextTriggerAt = prefs[KEY_TIMER_NEXT] ?: 0,
@@ -263,6 +272,9 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_CUSTOM_OVERLAY_TINT = intPreferencesKey("custom_overlay_tint_argb")
         private val OVERLAY_TINT_SLOT_KEYS = OverlayTint.presetSlots.associateWith { preset ->
             intPreferencesKey("overlay_tint_slot_$preset")
+        }
+        private val OVERLAY_TINT_STRENGTH_KEYS = OverlayTint.presetSlots.associateWith { preset ->
+            intPreferencesKey("overlay_tint_strength_$preset")
         }
         private val KEY_PRIVACY_ACK = booleanPreferencesKey("privacy_acknowledged")
     }

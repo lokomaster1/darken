@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import cz.darken.app.data.PreferencesRepository
 import cz.darken.app.locale.LocaleHelper
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 import cz.darken.app.overlay.ColorPreviewOverlay
 import cz.darken.app.overlay.OverlayLauncher
 import cz.darken.app.overlay.OverlayService
@@ -58,7 +59,7 @@ class MainActivity : AppCompatActivity() {
     private var overlayDisabledByUser: Boolean
         get() = viewModel.autoStartSuppressed
         set(value) { viewModel.autoStartSuppressed = value }
-    private var previewInitialArgb = OverlayTint.GrayArgb
+    private var previewInitialTint = TintPreset(OverlayTint.GrayArgb)
     private var previewInitialIntensity = PreferencesRepository.DEFAULT_PREVIEW_DIM
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,12 +100,15 @@ class MainActivity : AppCompatActivity() {
             val tintPreset by preferences.overlayTintPreset.collectAsStateWithLifecycle(
                 initialValue = OverlayTint.PRESET_GRAY,
             )
-            val resolvedTintArgb by preferences.resolvedOverlayTintArgb.collectAsStateWithLifecycle(
-                initialValue = OverlayTint.GrayArgb,
+            val resolvedTint by preferences.resolvedOverlayTint.collectAsStateWithLifecycle(
+                initialValue = TintPreset(OverlayTint.GrayArgb),
             )
             val savedTintPresets by preferences.savedOverlayTintPresets.collectAsStateWithLifecycle(
                 initialValue = emptyMap(),
             )
+            val savedTintColors = remember(savedTintPresets) {
+                savedTintPresets.mapValues { (_, tint) -> tint.effectiveArgb }
+            }
             val privacyAcknowledged by preferences.privacyAcknowledged.collectAsStateWithLifecycle(
                 initialValue = false,
             )
@@ -181,16 +185,16 @@ class MainActivity : AppCompatActivity() {
 
             if (showCustomColorDialog.value) {
                 CustomColorDialog(
-                    initialArgb = previewInitialArgb,
+                    initialTint = previewInitialTint,
                     initialIntensity = previewInitialIntensity,
                     savedTintPresets = savedTintPresets,
                     onPreviewChange = { argb, intensity ->
                         if (showCustomColorDialog.value) colorPreview.update(argb, intensity)
                     },
-                    onSavePreset = { index, argb ->
-                        colorPreview.update(argb, 0)
+                    onSavePreset = { index, tint ->
+                        colorPreview.update(tint.effectiveArgb, 0)
                         lifecycleScope.launch {
-                            preferences.saveOverlayTintPreset(OverlayTint.presetSlots[index], argb)
+                            preferences.saveOverlayTintPreset(OverlayTint.presetSlots[index], tint)
                             Toast.makeText(
                                 this@MainActivity,
                                 getString(R.string.custom_color_slot_saved, index + 1),
@@ -334,8 +338,8 @@ class MainActivity : AppCompatActivity() {
                         lifecycleScope.launch { preferences.setColorFilterExpanded(expanded) }
                     },
                     tintPreset = tintPreset,
-                    resolvedTintArgb = resolvedTintArgb,
-                    savedTintPresets = savedTintPresets,
+                    resolvedTintArgb = resolvedTint.effectiveArgb,
+                    savedTintPresets = savedTintColors,
                     onTintPresetSelected = { preset ->
                         lifecycleScope.launch {
                             preferences.setOverlayTintPreset(preset)
@@ -348,9 +352,9 @@ class MainActivity : AppCompatActivity() {
                             lifecycleScope.launch {
                                 val intensity = preferences.colorPreviewIntensity.first()
                                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                                    previewInitialArgb = resolvedTintArgb
+                                    previewInitialTint = resolvedTint
                                     previewInitialIntensity = intensity
-                                    if (colorPreview.show(resolvedTintArgb, 0)) {
+                                    if (colorPreview.show(resolvedTint.effectiveArgb, 0)) {
                                         showCustomColorDialog.value = true
                                     }
                                 }

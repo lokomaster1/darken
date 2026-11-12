@@ -2,6 +2,7 @@ package cz.darken.app
 
 import cz.darken.app.model.DimLevel
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 import cz.darken.app.overlay.OverlayStateStore
 import cz.darken.app.ui.normalizeHexDigits
 import org.junit.Assert.*
@@ -55,5 +56,14 @@ class OverlayRegressionTest {
         assertEquals(0f, OverlayTint.alphaForDimLevel(-10), 0f)
         assertEquals(0.8f, OverlayTint.alphaForDimLevel(99), 0f)
         assertEquals(0.8f, OverlayTint.alphaForDimLevel(110), 0f)
+    }
+
+    @Test fun tintStrengthMixesWithBlackWhilePreservingAlphaAndOriginalColor() {
+        val argb = 0x80FFFF00.toInt()
+        val tint = TintPreset(argb, strength = 20)
+        assertEquals(argb, tint.argb)
+        assertEquals(0x80333300.toInt(), tint.effectiveArgb)
+        assertEquals(0x80000000.toInt(), tint.copy(strength = 0).effectiveArgb)
+        assertEquals(argb, TintPreset(argb).effectiveArgb)
     }
 }

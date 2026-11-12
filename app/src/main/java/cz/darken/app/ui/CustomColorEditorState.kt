@@ -6,16 +6,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 
 /** Local editor selection. Saving a preset is an explicit callback owned by the screen. */
-internal class CustomColorEditorState(initialArgb: Int, initialIntensity: Int) {
+internal class CustomColorEditorState(initialTint: TintPreset, initialIntensity: Int) {
     var hexDigits by mutableStateOf("")
     var acceptHexInput by mutableStateOf(true)
-    var selectedArgb by mutableIntStateOf(initialArgb)
+    var selectedArgb by mutableIntStateOf(initialTint.argb)
+    var tintStrength by mutableIntStateOf(initialTint.strength)
     var previewIntensity by mutableIntStateOf(initialIntensity)
     var previewEnabled by mutableStateOf(false)
     var showHueSlider by mutableStateOf(false)
-    var hueDegrees by mutableFloatStateOf(argbToHue(initialArgb))
+    var hueDegrees by mutableFloatStateOf(argbToHue(initialTint.argb))
     var pendingSliderSelection by mutableStateOf<Int?>(null)
     var colorEdited by mutableStateOf(false)
     var selectionSaved by mutableStateOf(false)
@@ -32,6 +34,14 @@ internal class CustomColorEditorState(initialArgb: Int, initialIntensity: Int) {
 
     fun editColor(argb: Int, sliderHue: Float? = null) {
         updateLocalColor(argb, sliderHue)
+        colorEdited = true
+    }
+
+    fun editTintStrength(strength: Int) {
+        tintStrength = strength
+        if (hexDigits.isEmpty()) hexDigits = argbToHexDigits(selectedArgb)
+        previewEnabled = true
+        selectionSaved = false
         colorEdited = true
     }
 

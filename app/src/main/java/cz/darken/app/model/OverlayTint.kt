@@ -1,6 +1,11 @@
 package cz.darken.app.model
 
 
+data class TintPreset(val argb: Int, val strength: Int = 100) {
+    val effectiveArgb: Int
+        get() = OverlayTint.applyStrength(argb, strength)
+}
+
 object OverlayTint {
 
     const val PRESET_GRAY = "gray"
@@ -42,4 +47,13 @@ object OverlayTint {
     /** Relative user scale: 0–99 maps uniformly to window opacity 0–0.8. */
     fun alphaForDimLevel(dimLevel: Int): Float =
         DimLevel.clamp(dimLevel) / DimLevel.MAX.toFloat() * 0.8f
+
+    /** Mixes the tint with black without changing its alpha. */
+    fun applyStrength(argb: Int, strength: Int): Int {
+        val percent = strength.coerceIn(0, 100)
+        val red = ((argb ushr 16 and 0xFF) * percent + 50) / 100
+        val green = ((argb ushr 8 and 0xFF) * percent + 50) / 100
+        val blue = ((argb and 0xFF) * percent + 50) / 100
+        return (argb and 0xFF000000.toInt()) or (red shl 16) or (green shl 8) or blue
+    }
 }

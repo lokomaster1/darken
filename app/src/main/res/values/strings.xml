@@ -126,7 +126,8 @@
     <string name="palette_forest">Forest</string>
     <string name="palette_slate">Slate</string>
     <string name="custom_color_select_slot">Select slot %1$d</string>
-    <string name="custom_color_preview_intensity">Preview intensity: %1$d %%</string>
+    <string name="custom_color_tint_strength">Color strength (saved with color) %1$d %%</string>
+    <string name="custom_color_preview_intensity">Preview dimming (test only) %1$d %%</string>
     <string name="settings_notification_warning_title">Notifications are turned off</string>
     <string name="settings_notification_warning_body">Interactive controls cannot appear because their notifications are turned off.</string>
     <string name="settings_notification_open_settings">Open settings</string>

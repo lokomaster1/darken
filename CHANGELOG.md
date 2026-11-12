@@ -1,12 +1,18 @@
 # Changelog
 
+## 1.3.5.1
+
+- Added experimental color strength to the custom filter editor. Each preset saves its color and strength together.
+- Distinguished preview dimming from the saved color strength.
+- Changed the default scheduled shutdown time to 06:00 for users without a saved time.
+
 ## 1.3.5
 
 - Added optional scheduled overlay startup and shutdown, with individual clock times and opt-in daily repetition.
 - Added compact, independently expandable timer settings with upcoming-action status and direct numeric time entry.
 - Aligned the full 0–99 intensity scale with the available overlay opacity range while retaining window-opacity rendering for touch compatibility.
 - Removed the experimental high-dimming warning, slider color changes, and intensity detent.
-- Made debug builds install alongside the release app as Darken Compare, with separate app data and permissions.
+- Made debug builds install alongside the release app as Darken Debug, with separate app data and permissions.
 
 ## 1.3.4
 

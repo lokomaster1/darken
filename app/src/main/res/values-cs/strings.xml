@@ -122,7 +122,8 @@
     <string name="palette_forest">Lesní</string>
     <string name="palette_slate">Břidlice</string>
     <string name="custom_color_select_slot">Vybrat pozici %1$d</string>
-    <string name="custom_color_preview_intensity">Intenzita náhledu: %1$d %%</string>
+    <string name="custom_color_tint_strength">Síla nádechu (ukládá se s barvou) %1$d %%</string>
+    <string name="custom_color_preview_intensity">Ztmavení náhledu (jen na zkoušku) %1$d %%</string>
     <string name="settings_notification_warning_title">Oznámení jsou vypnutá</string>
     <string name="settings_notification_warning_body">Interaktivní ovládání se nezobrazí, protože jsou jeho oznámení vypnutá.</string>
     <string name="settings_notification_open_settings">Otevřít nastavení</string>
