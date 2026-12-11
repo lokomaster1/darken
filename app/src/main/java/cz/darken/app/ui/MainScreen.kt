@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import cz.darken.app.R
 import cz.darken.app.data.PreferencesRepository
+import cz.darken.app.model.TintPreset
 import cz.darken.app.ui.components.DarkenCard
 
 @Composable
@@ -75,7 +76,7 @@ fun MainScreen(
     onColorFilterExpandedChange: (Boolean) -> Unit,
     tintPreset: String,
     resolvedTintArgb: Int,
-    savedTintPresets: Map<String, Int>,
+    savedTintPresets: Map<String, TintPreset>,
     onTintPresetSelected: (String) -> Unit,
     onCustomTintClick: () -> Unit,
     snackbarMessage: String?,

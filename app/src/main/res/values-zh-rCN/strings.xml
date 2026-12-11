@@ -95,7 +95,8 @@
     <string name="privacy_section_contact_body">如有疑问或隐私方面的顾虑，请联系 diskus.barge163@simplelogin.com。源代码：https://github.com/lokomaster1/darken</string>
     <string name="custom_color_save_to_slot">将所选颜色保存到：</string>
     <string name="custom_color_presets">预设颜色</string>
-    <string name="custom_color_save_slot">保存到位置 %1$d</string>
+    <string name="custom_color_save_action">保存到…</string>
+    <string name="custom_color_save_slot">替换位置 %1$d</string>
     <string name="custom_color_reset_slots">重置</string>
     <string name="custom_color_slot_saved">颜色已保存到位置 %1$d</string>
     <string name="custom_color_slots_reset">已恢复默认颜色</string>
@@ -111,8 +112,8 @@
     <string name="palette_plum">李紫色</string>
     <string name="palette_forest">森林绿</string>
     <string name="palette_slate">岩灰色</string>
-    <string name="custom_color_select_slot">选择位置 %1$d</string>
-    <string name="custom_color_tint_strength">色调强度（随颜色保存） %1$d %%</string>
+    <string name="custom_color_select_slot">载入位置 %1$d</string>
+    <string name="custom_color_tint_strength">色调强度 · %1$d %% · 永久保存</string>
     <string name="custom_color_preview_intensity">调暗强度（仅预览） %1$d %%</string>
     <string name="settings_notification_warning_title">通知已关闭</string>
     <string name="settings_notification_warning_body">交互式控件的通知已关闭，因此无法显示这些控件。</string>
@@ -154,4 +155,5 @@
     <string name="timer_settings_collapse">收起设置</string>
     <string name="timer_expanded">已展开</string>
     <string name="timer_collapsed">已收起</string>
+    <string name="custom_color_choose_replace_slot">选择要用此颜色替换的位置。</string>
 </resources>

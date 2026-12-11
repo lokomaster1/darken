@@ -1,0 +1,4 @@
+- Added scheduled dimming startup and shutdown, with optional daily repetition.
+- Custom presets now save color strength separately from preview dimming.
+- Redesigned preset saving with a color-slot picker and clear overwrite confirmation.
+- Refined the dimming scale, color previews, timer controls, and translations.

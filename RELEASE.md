@@ -4,10 +4,11 @@ Download signed APKs from [GitHub Releases](https://github.com/lokomaster1/darke
 
 ## Published APKs
 
-The latest public version is **1.3.4**. Version **1.3.5.1** is a private testing checkpoint.
+Version **1.3.6** is the current public release. Versions **1.3.5** and **1.3.5.1** were local/private checkpoints; their changes are included in **1.3.6**.
 
-- [v1.3.5.1](https://github.com/lokomaster1/darken-private/releases/tag/v1.3.5.1) — `darken-1.3.5.1-compare-debug.apk`, version code 21 — planned private debug distribution
-- [v1.3.5](https://github.com/lokomaster1/darken/releases/tag/v1.3.5) — `darken-1.3.5.apk`, version code 20 — prepared locally; not published
+- [v1.3.6](https://github.com/lokomaster1/darken/releases/tag/v1.3.6) — `darken-1.3.6.apk`, version code 22
+- [v1.3.5.1](https://github.com/lokomaster1/darken-private/releases/tag/v1.3.5.1) — `darken-1.3.5.1-compare-debug.apk`, version code 21 — private debug testing
+- [v1.3.5](https://github.com/lokomaster1/darken/releases/tag/v1.3.5) — `darken-1.3.5.apk`, version code 20 — local checkpoint; not published
 - [v1.3.4](https://github.com/lokomaster1/darken/releases/tag/v1.3.4) — `darken-1.3.4.apk`, version code 19
 - [v1.3.2](https://github.com/lokomaster1/darken/releases/tag/v1.3.2) — `darken-1.3.2.apk`, version code 17
 - [v1.3.1](https://github.com/lokomaster1/darken/releases/tag/v1.3.1) — `darken-1.3.1.apk`, version code 16

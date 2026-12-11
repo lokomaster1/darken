@@ -1,10 +1,6 @@
 package cz.darken.app.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,12 +66,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import cz.darken.app.R
-import cz.darken.app.data.PreferencesRepository
 import cz.darken.app.model.OverlayTint
 import cz.darken.app.model.TintPreset
 import kotlinx.coroutines.launch
@@ -90,21 +90,14 @@ fun CustomColorDialog(
 ) {
     val editor = remember(initialTint, initialIntensity) { CustomColorEditorState(initialTint, initialIntensity) }
     val scope = rememberCoroutineScope()
-    val glowTransition = rememberInfiniteTransition(label = "presetGlow")
-    val glowAlpha by glowTransition.animateFloat(
-        initialValue = 0.12f,
-        targetValue = 0.38f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "presetGlowAlpha",
-    )
     var hideKeyboardIfVisible by remember { mutableStateOf<(() -> Boolean)?>(null) }
+    var showSaveDialog by remember { mutableStateOf(false) }
 
     val parsedArgb = editor.parseSelection()
     val canSavePreset = editor.colorEdited && parsedArgb != null
-    val hexError = editor.hexDigits.isNotEmpty() && parsedArgb == null
+    val hexError = parsedArgb == null
+    val selectedColor = Color(editor.selectedArgb)
+    val strengthEnabled = !hexError && editor.selectedArgb != OverlayTint.GrayArgb
 
     val previewBorderColor = parsedArgb?.let { Color(OverlayTint.applyStrength(it, editor.tintStrength)) }
         ?: DarkenPalette.Gold
@@ -123,12 +116,6 @@ fun CustomColorDialog(
         errorTextColor = DarkenPalette.TextPrimary,
     )
 
-    LaunchedEffect(editor.pendingSliderSelection) {
-        val argb = editor.pendingSliderSelection ?: return@LaunchedEffect
-        editor.pendingSliderSelection = null
-        editor.editColor(argb, sliderHue = editor.hueDegrees)
-    }
-
     val previewArgb = OverlayTint.applyStrength(editor.selectedArgb, editor.tintStrength)
     LaunchedEffect(previewArgb, editor.previewIntensity, editor.previewEnabled) {
         onPreviewChange(previewArgb, if (editor.previewEnabled) editor.previewIntensity else 0)
@@ -138,7 +125,10 @@ fun CustomColorDialog(
         onDismissRequest = {
             if (hideKeyboardIfVisible?.invoke() != true) onDismiss()
         },
-        properties = DialogProperties(decorFitsSystemWindows = false),
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            decorFitsSystemWindows = false,
+        ),
         modifier = Modifier
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -201,22 +191,11 @@ fun CustomColorDialog(
                             val label = stringResource(labelRes)
                             ColorSwatch(
                                 argb = argb,
-                                selected = !editor.showHueSlider && argb == parsedArgb,
+                                selected = !editor.showHueSlider && argb == editor.selectedArgb,
                                 onClick = {
-                                    val deselect = editor.colorEdited && !editor.showHueSlider &&
-                                        editor.parseSelection() == argb && editor.tintStrength == initialTint.strength
                                     editor.showHueSlider = false
-                                    editor.pendingSliderSelection = null
-                                    if (deselect) {
-                                        editor.hexDigits = ""
-                                        editor.colorEdited = false
-                                        editor.selectionSaved = false
-                                        editor.selectedArgb = initialTint.argb
-                                        editor.tintStrength = initialTint.strength
-                                        editor.previewEnabled = false
-                                    } else {
-                                        editor.editColor(argb)
-                                    }
+                                    if (argb != parsedArgb) editor.editColor(argb)
+                                    else editor.previewEnabled = true
                                 },
                                 modifier = Modifier.size(36.dp).semantics { contentDescription = label },
                             )
@@ -227,30 +206,31 @@ fun CustomColorDialog(
                             onClick = {
                                 editor.showHueSlider = true
                                 val hsv = argbToHsv(editor.selectedArgb)
-                                if (hsv[1] < 0.1f) {
-                                    editor.editColor(overlayTintArgbFromHue(hsv[0]))
-                                } else {
-                                    editor.editColor(editor.selectedArgb)
-                                }
+                                if (hsv[1] < 0.1f) editor.editHue(hsv[0])
                             },
                         )
                     }
                     if (editor.showHueSlider) {
                         HueSlider(
                             hue = editor.hueDegrees,
-                            previewColor = Color(editor.selectedArgb),
-                            onHueChange = { editor.previewHue(it) },
-                            onInteractionEnd = { editor.scheduleSliderSelection() },
+                            previewColor = selectedColor,
+                            onHueChange = editor::editHue,
                         )
                     }
-                    val strengthLabel = stringResource(R.string.custom_color_tint_strength, editor.tintStrength)
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = strengthLabel, style = MaterialTheme.typography.bodySmall)
+                        val strengthLabel = stringResource(R.string.custom_color_tint_strength, editor.tintStrength)
+                        Text(
+                            text = strengthLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DarkenPalette.TextMuted.copy(alpha = if (strengthEnabled) 1f else 0.5f),
+                        )
                         DimIntensitySlider(
                             value = editor.tintStrength,
                             onValueChange = editor::editTintStrength,
-                            enabled = !hexError,
-                            modifier = Modifier.semantics { contentDescription = strengthLabel },
+                            enabled = strengthEnabled,
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = strengthLabel },
                             compact = true,
                             maxValue = 100,
                         )
@@ -268,7 +248,6 @@ fun CustomColorDialog(
                             if (!editor.acceptHexInput) return@OutlinedTextField
                             val normalized = normalizeHexDigits(value)
                             if (normalized == editor.hexDigits) return@OutlinedTextField
-                            editor.selectionSaved = false
                             editor.colorEdited = true
                             editor.hexDigits = normalized
                             val parsed = editor.parseSelection()
@@ -308,23 +287,33 @@ fun CustomColorDialog(
                     )
                 }
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(
-                            if (canSavePreset) {
-                                R.string.custom_color_save_to_slot
-                            } else {
-                                R.string.custom_color_presets
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.custom_color_presets),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = {
+                                editor.acceptHexInput = false
+                                hideKeyboard()
+                                showSaveDialog = true
                             },
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                            enabled = canSavePreset,
+                        ) {
+                            Text(
+                                stringResource(R.string.custom_color_save_action),
+                                color = if (canSavePreset) DarkenPalette.Gold else DarkenPalette.TextMuted,
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OverlayTint.presetSlots.forEachIndexed { index, preset ->
                             val label = stringResource(
-                                if (canSavePreset) R.string.custom_color_save_slot else R.string.custom_color_select_slot,
+                                R.string.custom_color_select_slot,
                                 index + 1,
                             )
                             val savedTint = savedTintPresets[preset]
@@ -334,42 +323,16 @@ fun CustomColorDialog(
                             Box(
                                 modifier = Modifier
                                     .size(56.dp)
-                                    .drawBehind {
-                                        if (canSavePreset) {
-                                            drawCircle(
-                                                color = DarkenPalette.Gold.copy(alpha = glowAlpha * 0.35f),
-                                                radius = 20.dp.toPx(),
-                                                style = Stroke(width = 12.dp.toPx()),
-                                            )
-                                            drawCircle(
-                                                color = DarkenPalette.Gold.copy(alpha = glowAlpha),
-                                                radius = 20.dp.toPx(),
-                                                style = Stroke(width = 5.dp.toPx()),
-                                            )
-                                        }
-                                    }
                                     .clip(CircleShape)
                                     .semantics { contentDescription = label }
                                     .clickable(role = Role.Button) {
-                                        val newArgb = editor.parseSelection()
                                         // Ignore late IME edits until the user focuses the hex field again.
                                         editor.acceptHexInput = false
                                         hideKeyboard()
-                                        if (editor.colorEdited && newArgb != null) {
-                                            editor.previewEnabled = false
-                                            editor.previewIntensity = editor.previewIntensity.coerceIn(
-                                                PreferencesRepository.MIN_DIM,
-                                                PreferencesRepository.MAX_SAVED_PREVIEW_DIM,
-                                            )
-                                            onSavePreset(index, TintPreset(newArgb, editor.tintStrength))
-                                        } else {
-                                            editor.tintStrength = savedTint.strength
-                                            editor.updateLocalColor(savedTint.argb)
-                                            editor.showHueSlider = false
-                                        }
+                                        editor.tintStrength = savedTint.strength
+                                        editor.updateLocalColor(savedTint.argb)
+                                        editor.showHueSlider = false
                                         editor.colorEdited = false
-                                        editor.pendingSliderSelection = null
-                                        editor.selectionSaved = true
                                         scope.launch {
                                             highlight.snapTo(1f)
                                             highlight.animateTo(0f, tween(durationMillis = 200))
@@ -377,33 +340,11 @@ fun CustomColorDialog(
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .drawBehind {
-                                            val ringWidth = 6.24.dp.toPx()
-                                            val radius = size.minDimension / 2f
-                                            drawCircle(
-                                                color = indicatorColor,
-                                                radius = radius - ringWidth / 2f,
-                                                style = Stroke(width = ringWidth),
-                                            )
-                                            if (indicatorColor.luminance() < 0.12f) {
-                                                val outlineWidth = 1.dp.toPx()
-                                                drawCircle(
-                                                    color = DarkenPalette.TextMuted.copy(alpha = 0.65f),
-                                                    radius = radius - outlineWidth / 2f,
-                                                    style = Stroke(width = outlineWidth),
-                                                )
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = (index + 1).toString(),
-                                        color = lerp(DarkenPalette.Gold, Color.White, highlight.value * 0.35f),
-                                    )
-                                }
+                                PresetColorRing(
+                                    index = index,
+                                    indicatorColor = indicatorColor,
+                                    numberColor = lerp(DarkenPalette.Gold, Color.White, highlight.value * 0.35f),
+                                )
                             }
                         }
                         Spacer(modifier = Modifier.weight(1f))
@@ -413,33 +354,135 @@ fun CustomColorDialog(
                             editor.previewEnabled = false
                             editor.colorEdited = false
                             editor.showHueSlider = false
-                            editor.pendingSliderSelection = null
                             onResetPresets()
                         }) {
                             Text(stringResource(R.string.custom_color_reset_slots), color = DarkenPalette.Gold)
                         }
                     }
                 }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.settings_cancel), color = DarkenPalette.TextPrimary)
-                    }
-                    TextButton(
-                        onClick = {
-                            val argb = editor.parseSelection()
-                            if (argb != null && !editor.selectionSaved) editor.editColor(argb)
-                            onConfirm(editor.previewIntensity)
-                        },
-                        enabled = editor.hexDigits.isEmpty() || parsedArgb != null,
-                    ) {
-                        Text(stringResource(R.string.settings_ok), color = DarkenPalette.Gold)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { onConfirm(editor.previewIntensity) }) {
+                        Text(stringResource(R.string.settings_close), color = DarkenPalette.Gold)
                     }
                 }
             }
         }
+    }
+    if (showSaveDialog) {
+        SaveColorPresetDialog(
+            savedTintPresets = savedTintPresets,
+            onDismiss = { showSaveDialog = false },
+            onSave = { index ->
+                val argb = editor.parseSelection()
+                if (argb != null) {
+                    onSavePreset(index, TintPreset(argb, editor.tintStrength))
+                    editor.colorEdited = false
+                }
+                showSaveDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun SaveColorPresetDialog(
+    savedTintPresets: Map<String, TintPreset>,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit,
+) {
+    var selectedSlot by remember { mutableStateOf<Int?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DarkenPalette.NavyCard,
+        titleContentColor = DarkenPalette.TextPrimary,
+        textContentColor = DarkenPalette.TextMuted,
+        title = { Text(stringResource(R.string.custom_color_save_action)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.custom_color_choose_replace_slot))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    OverlayTint.presetSlots.forEachIndexed { index, preset ->
+                        val tint = savedTintPresets[preset]
+                            ?: TintPreset(OverlayTint.resolveArgb(preset, OverlayTint.GrayArgb))
+                        val selected = selectedSlot == index
+                        val label = stringResource(R.string.custom_color_save_slot, index + 1)
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) DarkenPalette.NavyTrack else DarkenPalette.NavyDeep)
+                                .border(
+                                    2.dp,
+                                    if (selected) DarkenPalette.Gold else Color.Transparent,
+                                    CircleShape,
+                                )
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { selectedSlot = index },
+                                )
+                                .semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PresetColorRing(index, Color(tint.effectiveArgb))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { selectedSlot?.let(onSave) },
+                enabled = selectedSlot != null,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DarkenPalette.Gold,
+                    contentColor = DarkenPalette.NavyDeep,
+                ),
+            ) {
+                Text(
+                    selectedSlot?.let { stringResource(R.string.custom_color_save_slot, it + 1) }
+                        ?: stringResource(R.string.custom_color_save_action),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_cancel), color = DarkenPalette.Gold)
+            }
+        },
+    )
+}
+
+@Composable
+private fun PresetColorRing(
+    index: Int,
+    indicatorColor: Color,
+    numberColor: Color = DarkenPalette.Gold,
+) {
+    Box(
+        modifier = Modifier.size(32.dp).drawBehind {
+            val ringWidth = 6.24.dp.toPx()
+            val radius = size.minDimension / 2f
+            drawCircle(
+                color = indicatorColor,
+                radius = radius - ringWidth / 2f,
+                style = Stroke(width = ringWidth),
+            )
+            if (indicatorColor.luminance() < 0.12f) {
+                val outlineWidth = 1.dp.toPx()
+                drawCircle(
+                    color = DarkenPalette.TextMuted.copy(alpha = 0.65f),
+                    radius = radius - outlineWidth / 2f,
+                    style = Stroke(width = outlineWidth),
+                )
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = (index + 1).toString(), color = numberColor)
     }
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cz.darken.app.R
 import cz.darken.app.model.OverlayTint
+import cz.darken.app.model.TintPreset
 import cz.darken.app.ui.components.DarkenCard
 import kotlin.math.cos
 import kotlin.math.sin
@@ -49,7 +50,7 @@ fun ColorFilterCard(
     onExpandedChange: (Boolean) -> Unit,
     tintPreset: String,
     resolvedTintArgb: Int,
-    savedTintPresets: Map<String, Int>,
+    savedTintPresets: Map<String, TintPreset>,
     enabled: Boolean,
     onPresetSelected: (String) -> Unit,
     onCustomClick: () -> Unit,
@@ -114,14 +115,14 @@ fun ColorFilterCard(
                     R.string.palette_burgundy,
                 )
                 OverlayTint.presetSlots.forEachIndexed { index, preset ->
-                    val savedArgb = savedTintPresets[preset]
-                    val labelRes = if (savedArgb == null) {
+                    val savedTint = savedTintPresets[preset]
+                    val labelRes = if (savedTint == null) {
                         defaultLabels[index]
                     } else {
-                        filterColorPalette[savedArgb]
+                        filterColorPalette[savedTint.argb]
                     }
                     PresetColorOption(
-                        argb = savedArgb ?: OverlayTint.resolveArgb(preset, resolvedTintArgb),
+                        argb = savedTint?.effectiveArgb ?: OverlayTint.resolveArgb(preset, resolvedTintArgb),
                         label = if (labelRes != null) stringResource(labelRes) else (index + 1).toString(),
                         selected = tintPreset == preset,
                         enabled = enabled,

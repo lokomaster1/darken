@@ -105,7 +105,8 @@
     <string name="privacy_section_contact_body">Questions or privacy concerns: diskus.barge163@simplelogin.com. Source code: https://github.com/lokomaster1/darken</string>
     <string name="custom_color_save_to_slot">Save selected color to slot:</string>
     <string name="custom_color_presets">Preset colors</string>
-    <string name="custom_color_save_slot">Save to slot %1$d</string>
+    <string name="custom_color_save_action">Save to…</string>
+    <string name="custom_color_save_slot">Replace slot %1$d</string>
     <string name="custom_color_reset_slots">Reset</string>
     <string name="custom_color_slot_saved">Color saved to slot %1$d</string>
     <string name="custom_color_slots_reset">Default colors restored</string>
@@ -121,8 +122,8 @@
     <string name="palette_plum">Plum</string>
     <string name="palette_forest">Forest</string>
     <string name="palette_slate">Slate</string>
-    <string name="custom_color_select_slot">Select slot %1$d</string>
-    <string name="custom_color_tint_strength">Color strength (saved with color) %1$d %%</string>
+    <string name="custom_color_select_slot">Load slot %1$d</string>
+    <string name="custom_color_tint_strength">Color strength · %1$d %% · saved permanently</string>
     <string name="custom_color_preview_intensity">Preview dimming (test only) %1$d %%</string>
     <string name="settings_notification_warning_title">Notifications are turned off</string>
     <string name="settings_notification_warning_body">Interactive controls cannot appear because their notifications are turned off.</string>
@@ -164,4 +165,5 @@
     <string name="timer_settings_collapse">Collapse settings</string>
     <string name="timer_expanded">Expanded</string>
     <string name="timer_collapsed">Collapsed</string>
+    <string name="custom_color_choose_replace_slot">Choose the position to replace with this color.</string>
 </resources>

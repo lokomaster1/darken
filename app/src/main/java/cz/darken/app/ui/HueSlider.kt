@@ -86,12 +86,10 @@ fun HueSlider(
     hue: Float,
     previewColor: Color,
     onHueChange: (Float) -> Unit,
-    onInteractionEnd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isInteracting by remember { mutableStateOf(false) }
     val onHueChangeState = rememberUpdatedState(onHueChange)
-    val onInteractionEndState = rememberUpdatedState(onInteractionEnd)
 
     val trackHeight = 28.dp
     val thumbRadius = 10.dp
@@ -145,7 +143,6 @@ fun HueSlider(
                             }
                         } finally {
                             isInteracting = false
-                            onInteractionEndState.value()
                         }
                     }
                 },

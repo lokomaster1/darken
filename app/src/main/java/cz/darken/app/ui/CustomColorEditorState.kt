@@ -10,7 +10,7 @@ import cz.darken.app.model.TintPreset
 
 /** Local editor selection. Saving a preset is an explicit callback owned by the screen. */
 internal class CustomColorEditorState(initialTint: TintPreset, initialIntensity: Int) {
-    var hexDigits by mutableStateOf("")
+    var hexDigits by mutableStateOf(argbToHexDigits(initialTint.argb))
     var acceptHexInput by mutableStateOf(true)
     var selectedArgb by mutableIntStateOf(initialTint.argb)
     var tintStrength by mutableIntStateOf(initialTint.strength)
@@ -18,15 +18,12 @@ internal class CustomColorEditorState(initialTint: TintPreset, initialIntensity:
     var previewEnabled by mutableStateOf(false)
     var showHueSlider by mutableStateOf(false)
     var hueDegrees by mutableFloatStateOf(argbToHue(initialTint.argb))
-    var pendingSliderSelection by mutableStateOf<Int?>(null)
     var colorEdited by mutableStateOf(false)
-    var selectionSaved by mutableStateOf(false)
     fun parseSelection(): Int? =
         if (hexDigits.length == 6) OverlayTint.parseHexColor("#$hexDigits") else null
 
     fun updateLocalColor(argb: Int, sliderHue: Float? = null) {
         previewEnabled = true
-        selectionSaved = false
         selectedArgb = argb
         hexDigits = argbToHexDigits(argb)
         hueDegrees = sliderHue ?: argbToHue(argb).coerceIn(0f, SLIDER_HUE_MAX)
@@ -39,23 +36,14 @@ internal class CustomColorEditorState(initialTint: TintPreset, initialIntensity:
 
     fun editTintStrength(strength: Int) {
         tintStrength = strength
-        if (hexDigits.isEmpty()) hexDigits = argbToHexDigits(selectedArgb)
         previewEnabled = true
-        selectionSaved = false
         colorEdited = true
     }
 
-    fun previewHue(hue: Float) {
+    fun editHue(hue: Float) {
         val clamped = hue.coerceIn(0f, SLIDER_HUE_MAX)
-        updateLocalColor(overlayTintArgbFromHue(clamped), sliderHue = clamped)
+        editColor(overlayTintArgbFromHue(clamped), sliderHue = clamped)
     }
-
-    fun scheduleSliderSelection() {
-        if (showHueSlider && !selectionSaved) {
-            pendingSliderSelection = selectedArgb
-        }
-    }
-
 }
 
 internal fun argbToHexDigits(argb: Int): String {

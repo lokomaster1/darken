@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.6
+
+- Added scheduled dimming startup and shutdown, with optional daily repetition.
+- Custom presets now save color strength separately from preview dimming.
+- Redesigned preset saving with a color-slot picker and clear overwrite confirmation.
+- Refined the dimming scale, color previews, timer controls, and translations.
+
 ## 1.3.5.1
 
 - Added experimental color strength to the custom filter editor. Each preset saves its color and strength together.

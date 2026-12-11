@@ -106,9 +106,6 @@ class MainActivity : AppCompatActivity() {
             val savedTintPresets by preferences.savedOverlayTintPresets.collectAsStateWithLifecycle(
                 initialValue = emptyMap(),
             )
-            val savedTintColors = remember(savedTintPresets) {
-                savedTintPresets.mapValues { (_, tint) -> tint.effectiveArgb }
-            }
             val privacyAcknowledged by preferences.privacyAcknowledged.collectAsStateWithLifecycle(
                 initialValue = false,
             )
@@ -192,7 +189,6 @@ class MainActivity : AppCompatActivity() {
                         if (showCustomColorDialog.value) colorPreview.update(argb, intensity)
                     },
                     onSavePreset = { index, tint ->
-                        colorPreview.update(tint.effectiveArgb, 0)
                         lifecycleScope.launch {
                             preferences.saveOverlayTintPreset(OverlayTint.presetSlots[index], tint)
                             Toast.makeText(
@@ -339,7 +335,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     tintPreset = tintPreset,
                     resolvedTintArgb = resolvedTint.effectiveArgb,
-                    savedTintPresets = savedTintColors,
+                    savedTintPresets = savedTintPresets,
                     onTintPresetSelected = { preset ->
                         lifecycleScope.launch {
                             preferences.setOverlayTintPreset(preset)
